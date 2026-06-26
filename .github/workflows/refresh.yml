@@ -1,0 +1,56 @@
+name: Refresh Dashboard
+
+# Runs every 15 minutes, in GitHub's cloud — not on Sundar's laptop.
+# Also runnable manually from the GitHub Actions tab (workflow_dispatch).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one deployment in flight at a time — if a run is still going when
+# the next scheduled trigger fires, let the current one finish first
+# rather than racing.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate the dashboard
+        # The API key lives as a GitHub secret, never in the repo itself.
+        # It becomes a normal environment variable for this step only —
+        # data_fetch.py reads it the same way it always has
+        # (os.getenv), no code change needed for that part.
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+        run: python src/export_dashboard.py --simulations 3000 --refresh-seconds 900
+
+      - name: Upload dashboard as Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

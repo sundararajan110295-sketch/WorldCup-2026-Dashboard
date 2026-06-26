@@ -1,0 +1,15 @@
+# Never commit the real API key
+.env
+
+# Local cache and Python artifacts
+.cache/
+__pycache__/
+*.pyc
+
+# Generated dashboard output - regenerated fresh each run, not source
+dashboard/dashboard.html
+dashboard/index.html
+
+# OS noise
+.DS_Store
+Thumbs.db

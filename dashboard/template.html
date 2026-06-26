@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="__REFRESH_SECONDS__">
+<title>World Cup 2026 — Path Probability Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0D1117;
+    --surface: #161B22;
+    --surface-hover: #1C2128;
+    --border: #2A3038;
+    --text: #E6E8EB;
+    --text-muted: #8B949E;
+    --text-faint: #5B6371;
+    --pitch: #3FB68A;
+    --pitch-dim: #1F3D32;
+    --gold: #D4A24C;
+    --gold-dim: #3D331E;
+    --coral: #D9694F;
+    --blue: #5B8DEF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.01em;
+  }
+
+  .header .subtitle {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  .header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+    text-align: right;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 89px);
+  }
+
+  .search-box {
+    padding: 16px 16px 12px;
+  }
+
+  .search-box input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+  }
+
+  .search-box input:focus {
+    border-color: var(--blue);
+  }
+
+  .search-box input::placeholder {
+    color: var(--text-faint);
+  }
+
+  .team-list {
+    overflow-y: auto;
+    flex: 1;
+    padding: 0 8px 16px;
+  }
+
+  .team-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    gap: 10px;
+  }
+
+  .team-row:hover {
+    background: var(--surface-hover);
+  }
+
+  .team-row.active {
+    background: var(--surface);
+    box-shadow: inset 2px 0 0 var(--blue);
+  }
+
+  .team-row .name {
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .team-row .pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .team-row.eliminated .name {
+    color: var(--text-faint);
+  }
+
+  .team-row.eliminated .pct {
+    color: var(--text-faint);
+  }
+
+  /* ---------- Main panel ---------- */
+  .main {
+    padding: 32px 40px 60px;
+    overflow-y: auto;
+    height: calc(100vh - 89px);
+  }
+
+  .team-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+  }
+
+  .team-header h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 28px;
+  }
+
+  .team-header .group-status {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 6px;
+  }
+
+  .champion-figure {
+    text-align: right;
+  }
+
+  .champion-figure .label {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+
+  .champion-figure .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--gold);
+  }
+
+  /* ---------- Path ladder ---------- */
+  .ladder {
+    position: relative;
+  }
+
+  .round-block {
+    position: relative;
+    padding: 0 0 32px 28px;
+    border-left: 2px solid var(--border);
+  }
+
+  .round-block:last-child {
+    border-left: 2px solid transparent;
+    padding-bottom: 0;
+  }
+
+  .round-block.lit {
+    border-left-color: var(--pitch-dim);
+  }
+
+  .round-dot {
+    position: absolute;
+    left: -7px;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--border);
+    border: 2px solid var(--bg);
+  }
+
+  .round-block.lit .round-dot {
+    background: var(--pitch);
+  }
+
+  .round-block.final .round-dot {
+    background: var(--gold);
+  }
+
+  .round-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .round-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+  }
+
+  .round-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--pitch);
+  }
+
+  .round-block.dim .round-pct {
+    color: var(--text-faint);
+  }
+
+  .round-pct.gold {
+    color: var(--gold);
+  }
+
+  .opponents {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .opp-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 48px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .opp-name {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .opp-bar-track {
+    height: 6px;
+    background: var(--surface);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .opp-bar-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 3px;
+  }
+
+  .opp-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    text-align: right;
+  }
+
+  .empty-state {
+    color: var(--text-faint);
+    font-size: 13px;
+    padding: 40px 0;
+    text-align: center;
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>World Cup 2026 — path probability explorer</h1>
+      <div class="subtitle">Monte Carlo simulation across __N_SIMULATIONS__ runs, based on live group standings and FIFA rank-derived match probabilities</div>
+    </div>
+    <div class="meta">Generated __GENERATED_AT__<br>__N_SIMULATIONS__ simulations<br>Auto-refreshes every __REFRESH_MINUTES__ min</div>
+  </div>
+
+  <div class="sidebar">
+    <div class="search-box">
+      <input type="text" id="search" placeholder="Search team..." autocomplete="off">
+    </div>
+    <div class="team-list" id="team-list"></div>
+  </div>
+
+  <div class="main" id="main"></div>
+</div>
+
+<script>
+const DATA = __DASHBOARD_DATA_JSON__;
+
+let activeTeam = DATA.teams[0] ? DATA.teams[0].name : null;
+
+function fmtPct(p) {
+  if (p < 0.1 && p > 0) return '<0.1%';
+  return p.toFixed(1) + '%';
+}
+
+function renderTeamList(filter) {
+  const listEl = document.getElementById('team-list');
+  listEl.innerHTML = '';
+  const f = (filter || '').toLowerCase();
+  DATA.teams
+    .filter(t => t.name.toLowerCase().includes(f))
+    .forEach(t => {
+      const row = document.createElement('div');
+      const eliminated = t.champion_pct === 0 && t.rounds[0].reach_pct < 1;
+      row.className = 'team-row' + (t.name === activeTeam ? ' active' : '') + (eliminated ? ' eliminated' : '');
+      row.innerHTML = `<span class="name">${t.name}</span><span class="pct">${fmtPct(t.champion_pct)}</span>`;
+      row.onclick = () => { activeTeam = t.name; renderTeamList(document.getElementById('search').value); renderMain(); };
+      listEl.appendChild(row);
+    });
+}
+
+function renderMain() {
+  const mainEl = document.getElementById('main');
+  const team = DATA.teams.find(t => t.name === activeTeam);
+  if (!team) {
+    mainEl.innerHTML = '<div class="empty-state">Select a team from the list</div>';
+    return;
+  }
+
+  let roundsHtml = '';
+  team.rounds.forEach((r, i) => {
+    const isFinal = r.code === 'F';
+    const isLit = r.reach_pct >= 1;
+    const blockClass = 'round-block' + (isFinal ? ' final' : '') + (isLit ? ' lit' : ' dim');
+    let oppHtml = '';
+    if (r.opponents && r.opponents.length) {
+      oppHtml = '<div class="opponents">' + r.opponents.map(o => `
+        <div class="opp-row">
+          <span class="opp-name">${o.name}</span>
+          <div class="opp-bar-track"><div class="opp-bar-fill" style="width:${Math.min(o.pct,100)}%"></div></div>
+          <span class="opp-pct">${fmtPct(o.pct)}</span>
+        </div>
+      `).join('') + '</div>';
+    }
+    roundsHtml += `
+      <div class="${blockClass}">
+        <div class="round-dot"></div>
+        <div class="round-row">
+          <span class="round-name">${r.label}</span>
+          <span class="round-pct${isFinal ? ' gold' : ''}">${fmtPct(r.reach_pct)}</span>
+        </div>
+        ${oppHtml}
+      </div>
+    `;
+  });
+
+  mainEl.innerHTML = `
+    <div class="team-header">
+      <div>
+        <h2>${team.name}</h2>
+        <div class="group-status">${team.group_status}</div>
+      </div>
+      <div class="champion-figure">
+        <div class="label">Champion odds</div>
+        <div class="value">${fmtPct(team.champion_pct)}</div>
+      </div>
+    </div>
+    <div class="ladder">${roundsHtml}</div>
+  `;
+}
+
+document.getElementById('search').addEventListener('input', (e) => renderTeamList(e.target.value));
+renderTeamList('');
+renderMain();
+</script>
+</body>
+</html>
