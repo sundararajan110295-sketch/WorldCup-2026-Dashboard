@@ -24,6 +24,25 @@
     --blue: #5B8DEF;
   }
 
+  /* Light theme — same accent meanings (green=advancing, gold=champion,
+     blue=selected), but darkened for contrast against a light background
+     instead of a dark one. Activated via data-theme="light" on <html>. */
+  :root[data-theme="light"] {
+    --bg: #F7F8FA;
+    --surface: #FFFFFF;
+    --surface-hover: #EEF0F3;
+    --border: #DCE0E5;
+    --text: #1A1F26;
+    --text-muted: #5B6371;
+    --text-faint: #8B95A1;
+    --pitch: #1E8A63;
+    --pitch-dim: #DCEFE6;
+    --gold: #9C6F1F;
+    --gold-dim: #F3E8D2;
+    --coral: #C0492F;
+    --blue: #3463C9;
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
@@ -32,6 +51,7 @@
     font-family: 'Inter', sans-serif;
     font-size: 14px;
     line-height: 1.5;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   .app {
@@ -44,7 +64,7 @@
   .header {
     grid-column: 1 / -1;
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     justify-content: space-between;
     padding: 28px 32px 20px;
     border-bottom: 1px solid var(--border);
@@ -68,6 +88,29 @@
     font-size: 12px;
     color: var(--text-faint);
     text-align: right;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .theme-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    flex-shrink: 0;
+  }
+
+  .theme-toggle:hover {
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   /* ---------- Sidebar ---------- */
@@ -322,7 +365,10 @@
       <h1>World Cup 2026 — path probability explorer</h1>
       <div class="subtitle">Monte Carlo simulation across __N_SIMULATIONS__ runs, based on live group standings and FIFA rank-derived match probabilities</div>
     </div>
-    <div class="meta">Generated __GENERATED_AT__<br>__N_SIMULATIONS__ simulations<br>Auto-refreshes every __REFRESH_MINUTES__ min</div>
+    <div class="header-right">
+      <div class="meta">Generated __GENERATED_AT__<br>__N_SIMULATIONS__ simulations<br>Auto-refreshes every __REFRESH_MINUTES__ min</div>
+      <button class="theme-toggle" id="theme-toggle" type="button">☀ Light</button>
+    </div>
   </div>
 
   <div class="sidebar">
@@ -337,6 +383,26 @@
 
 <script>
 const DATA = __DASHBOARD_DATA_JSON__;
+
+// Theme: apply saved preference immediately, default to dark.
+const savedTheme = localStorage.getItem('wc26-theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+function updateToggleLabel() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const btn = document.getElementById('theme-toggle');
+  btn.textContent = current === 'light' ? '🌙 Dark' : '☀ Light';
+}
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('wc26-theme', next);
+  updateToggleLabel();
+});
+
+updateToggleLabel();
 
 let activeTeam = DATA.teams[0] ? DATA.teams[0].name : null;
 
